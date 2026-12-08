@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamarin: Example</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #24292f; background: white; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; }
+.demo { max-width: 650px; margin: auto; border: 1px solid #d5d9de; border-radius: 10px; padding: 18px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 1.1rem; margin: 0; }
+#step-name, .caption { color: #59636e; font-size: .85rem; }
+svg { display: block; width: 100%; max-width: 500px; height: auto; margin: 14px auto; }
+.state rect { fill: #f4f6f8; stroke: #687582; }
+.state.current rect { fill: #e7f5eb; stroke: #18864b; stroke-width: 2; }
+.future { opacity: .25; }
+.transition path { fill: none; stroke: #39434c; }
+.action rect { fill: #fff3e0; stroke: #c77b18; }
+.action path { stroke: #c77b18; stroke-dasharray: 4 3; fill: none; }
+svg text { fill: #24292f; font-size: 12px; }
+svg .term { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+svg .rule { font-size: 11px; }
+.details { background: #f5f6f8; border-radius: 6px; padding: 12px; }
+.details div + div { border-top: 1px solid #dce0e4; margin-top: 9px; padding-top: 9px; }
+.label { display: block; color: #59636e; font-size: .8rem; margin-bottom: 4px; }
+code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+#description { min-height: 3.2em; font-size: .95rem; line-height: 1.5; }
+.controls { display: flex; gap: 10px; }
+button { font: inherit; border: 1px solid #354454; border-radius: 6px; padding: 9px 14px; cursor: pointer; background: white; color: #253444; }
+button.primary { background: #253444; color: white; flex: 1; }
+button:disabled { opacity: .4; cursor: default; }
+button:focus-visible { outline: 3px solid #9bb9e2; outline-offset: 3px; }
+.caption { line-height: 1.4; margin-bottom: 0; }
+@media (max-width: 400px) { body { padding: 8px; } .demo { padding: 12px; } }
+</style>
+</head>
+<body>
+<main class="demo" aria-label="Interactive Tamarin rule execution example">
+<header><h1 id="step-counter">Step 0 of 3</h1><span id="step-name">Initial state</span></header>
+<svg viewBox="0 0 345 287" role="img" aria-labelledby="diagram-title diagram-desc">
+<title id="diagram-title">State transitions and trace events</title>
+<desc id="diagram-desc">Initialize produces Ready, Start produces Running and records Started, Finish produces Done and records Finished. All facts refer to Alice.</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#39434c"/></marker></defs>
+<g class="state current" data-state="0"><rect x="7" y="5" width="143" height="34" rx="4"/><text x="78.5" y="26" text-anchor="middle" class="term">Empty state</text></g>
+<g class="transition future" data-transition="1"><path d="M79 39 V84" marker-end="url(#arrow)"/><text x="90" y="65" class="rule">Initialize</text></g>
+<g class="state future" data-state="1"><rect x="7" y="84" width="143" height="34" rx="4"/><text x="78.5" y="105" text-anchor="middle" class="term">Ready('Alice')</text></g>
+<g class="transition future" data-transition="2"><path d="M79 118 V163" marker-end="url(#arrow)"/><text x="90" y="144" class="rule">Start</text></g>
+<g class="state future" data-state="2"><rect x="7" y="163" width="143" height="34" rx="4"/><text x="78.5" y="184" text-anchor="middle" class="term">Running('Alice')</text></g>
+<g class="transition future" data-transition="3"><path d="M79 197 V242" marker-end="url(#arrow)"/><text x="90" y="223" class="rule">Finish</text></g>
+<g class="state future" data-state="3"><rect x="7" y="242" width="143" height="34" rx="4"/><text x="78.5" y="263" text-anchor="middle" class="term">Done('Alice')</text></g>
+<text x="264" y="106" text-anchor="middle" font-weight="600">Trace</text>
+<g class="action future" data-action="2"><path d="M127 140 H191"/><rect x="191" y="126" width="146" height="28" rx="4"/><text x="264" y="144" text-anchor="middle" class="term">Started('Alice')</text></g>
+<g class="action future" data-action="3"><path d="M127 219 H191"/><rect x="191" y="205" width="146" height="28" rx="4"/><text x="264" y="223" text-anchor="middle" class="term">Finished('Alice')</text></g>
+</svg>
+<section aria-live="polite" aria-atomic="true">
+<div class="details"><div><span class="label">Current state</span><code id="current-state">[ ]</code></div><div><span class="label">Execution trace</span><code id="trace">[ ]</code></div></div>
+<p id="description">The initial state is empty. Only Initialize is enabled because it has no premises.</p>
+</section>
+<div class="controls"><button id="previous" type="button" disabled>Previous</button><button id="next" type="button" class="primary">Apply next rule</button></div>
+<p class="caption">Illustration of one possible execution, not a simulation of Tamarin's proof-search algorithm.</p>
+</main>
+<script>
+'use strict';
+const steps = [
+ {name:'Initial state', state:'[ ]', trace:'[ ]', description:'The initial state is empty. Only Initialize is enabled because it has no premises.'},
+ {name:'Initialize', state:"[ Ready('Alice') ]", trace:'[ ]', description:"Initialize requires no facts. It produces Ready('Alice') without recording an action."},
+ {name:'Start', state:"[ Running('Alice') ]", trace:"Started('Alice')", description:"Start matches Ready(x) with Ready('Alice'), binding x to 'Alice'. It consumes Ready('Alice'), produces Running('Alice'), and records Started('Alice')."},
+ {name:'Finish', state:"[ Done('Alice') ]", trace:"Started('Alice'), Finished('Alice')", description:"Finish consumes Running('Alice'), produces Done('Alice'), and records Finished('Alice')."}
+];
+let step = 0;
+const previous = document.getElementById('previous');
+const next = document.getElementById('next');
+function render() {
+ const s = steps[step];
+ document.getElementById('step-counter').textContent = `Step ${step} of ${steps.length - 1}`;
+ document.getElementById('step-name').textContent = s.name;
+ document.getElementById('current-state').textContent = s.state;
+ document.getElementById('trace').textContent = s.trace;
+ document.getElementById('description').textContent = s.description;
+ document.querySelectorAll('[data-state]').forEach(node => {
+   const n = Number(node.dataset.state);
+   node.classList.toggle('current', n === step);
+   node.classList.toggle('future', n > step);
+ });
+ document.querySelectorAll('[data-transition]').forEach(node => node.classList.toggle('future', Number(node.dataset.transition) > step));
+ document.querySelectorAll('[data-action]').forEach(node => node.classList.toggle('future', Number(node.dataset.action) > step));
+ previous.disabled = step === 0;
+ next.textContent = step === steps.length - 1 ? 'Restart' : 'Apply next rule';
+}
+previous.addEventListener('click', () => { if (step > 0) { step--; render(); } });
+next.addEventListener('click', () => { step = (step + 1) % steps.length; render(); });
+render();
+</script>
+</body>
+</html>
